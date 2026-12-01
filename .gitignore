@@ -1,0 +1,11 @@
+.env
+# Real bank statements stay on this laptop only
+data/private/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+# Editor settings (local paths, personal preferences)
+.idea/
+.vscode/

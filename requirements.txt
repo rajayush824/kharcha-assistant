@@ -6,7 +6,7 @@ asyncpg>=0.30
 alembic>=1.14
 redis>=5.2
 httpx>=0.28
-google-genai>=3.6
+google-genai>=3.6  # also installs httpx2, which the categoriser catches network errors from
 
 # tests
 pytest>=8.3

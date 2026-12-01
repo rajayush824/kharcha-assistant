@@ -27,7 +27,7 @@ from app.transactions.categoriser import (
     GuessAuthError,
     MerchantCategoryCache,
     gemini_http_options,
-    resolve_category,
+    resolve_categories,
 )
 
 logger = logging.getLogger(__name__)
@@ -68,14 +68,15 @@ async def categorise_unknown(
     conn: AsyncConnection, guesser: CategoryGuesser, cache: CategoryCache
 ) -> Summary:
     """Categorise every merchant that still has empty rows. The caller commits."""
-    merchants = (await conn.execute(UNKNOWN_MERCHANTS)).all()
+    merchants = [(merchant, example) for merchant, example in await conn.execute(UNKNOWN_MERCHANTS)]
     category_ids = {name: category_id for name, category_id in await conn.execute(SELECT_CATEGORIES)}
-    sources: Counter[str] = Counter()
+    # Cache first, then ONE request to the AI for everything not cached.
+    results = await resolve_categories(merchants, guesser, cache)
+    sources = Counter(result.source for result in results.values())
     rows_updated = 0
-    for merchant, example in merchants:
-        result = await resolve_category(merchant, example, guesser, cache)
-        sources[result.source] += 1
+    for merchant, result in results.items():
         if result.category is None:
+            logger.info("%-20s → left empty (%s)", merchant, result.source)
             continue
         updated = await conn.execute(
             SET_CATEGORY,
@@ -137,4 +138,8 @@ def main() -> int:
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    # Hide the libraries' chatter ("HTTP Request: POST ...", "AFC is enabled ...");
+    # their warnings and errors still show.
+    for noisy_library in ("httpx", "httpx2", "google_genai"):
+        logging.getLogger(noisy_library).setLevel(logging.WARNING)
     sys.exit(main())

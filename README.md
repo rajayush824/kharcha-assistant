@@ -33,7 +33,7 @@ Ask questions about your spending in plain English: "How much did I spend on foo
 
 ## Weekend 2: LLM and Redis
 
-- [ ] Use the LLM to categorise unknown merchants, and cache each answer in Redis
+- [x] Use the LLM to categorise unknown merchants, and cache each answer in Redis
 - [ ] Write the chat agent loop with 3 tools: spending by category, compare months, top merchants
 
 ## Weekend 3: RAG

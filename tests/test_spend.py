@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 from app.core.db import get_session
 from app.main import app
 from app.transactions.ingest import build_rows, save
-from app.transactions.router import month_range
+from app.transactions.spend_queries import month_range
 from tests.helpers import csv_row
 
 # Made-up months far from the 2026 sample, so the numbers below are exact.

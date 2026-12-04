@@ -23,7 +23,7 @@ from app.transactions.categoriser import (
 )
 from app.transactions.ingest import build_rows, save
 from app.transactions.models import DEFAULT_CATEGORIES
-from tests.helpers import csv_row
+from tests.helpers import csv_row, gemini_error
 
 MODEL = "gemini-3.8-flash"
 APOLLO = ("APOLLO PHARMACY", "UPI/DR/1/APOLLO PHARMACY/HDFC")
@@ -160,10 +160,6 @@ def fake_gemini(reply_text: str | None = None, error: Exception | None = None) -
 
 def gemini_reply(*answers: tuple[int, str]) -> str:
     return json.dumps([{"id": item_id, "category": category} for item_id, category in answers])
-
-
-def gemini_error(error_class: type[genai_errors.APIError], code: int, status: str, message: str) -> Exception:
-    return error_class(code, {"error": {"code": code, "status": status, "message": message}})
 
 
 async def test_gemini_gets_one_numbered_list_and_must_reply_with_allowed_categories():

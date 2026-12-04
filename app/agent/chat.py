@@ -10,29 +10,17 @@ import argparse
 import asyncio
 import sys
 import time
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 from datetime import date
 from typing import get_args
 
-import httpx
-from google import genai
-from google.genai import errors as genai_errors
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.loop import AgentAnswer, ModelClient, ToolCall, ask
-from app.agent.ollama_client import OllamaError, OllamaModels
+from app.agent.providers import explain_error, open_models
 from app.core.config import Provider, Settings, get_settings
 from app.core.db import SessionLocal, engine
-from app.transactions.categoriser import NETWORK_ERRORS, gemini_http_options
 
 PROVIDERS = get_args(Provider)  # ("gemini", "ollama"): one list, kept in config.py
-OLLAMA_TIMEOUT_SECONDS = 120  # the first request loads the model into memory, which takes a while
-QUOTA_EXCEEDED = 429
-
-
-class ChatError(RuntimeError):
-    """A setup problem you can fix yourself, like a missing API key."""
 
 
 def parse_args(argv: list[str], default_provider: str) -> argparse.Namespace:
@@ -44,23 +32,6 @@ def parse_args(argv: list[str], default_provider: str) -> argparse.Namespace:
     )
     args = parser.parse_args(argv)
     return argparse.Namespace(question=" ".join(args.question), provider=args.provider)
-
-
-@asynccontextmanager
-async def open_models(provider: str, settings: Settings) -> AsyncIterator[tuple[ModelClient, str]]:
-    """The model client for this provider and the model name to ask for. Closes the client afterwards."""
-    if provider == "ollama":
-        async with httpx.AsyncClient(base_url=settings.ollama_url, timeout=OLLAMA_TIMEOUT_SECONDS) as http:
-            yield OllamaModels(http), settings.ollama_model
-        return
-
-    if not settings.gemini_api_key:
-        raise ChatError("GEMINI_API_KEY is empty. Add it to .env, or run with --provider ollama.")
-    client = genai.Client(api_key=settings.gemini_api_key, http_options=gemini_http_options())
-    try:
-        yield client.aio.models, settings.gemini_fast_model
-    finally:
-        await client.aio.aclose()
 
 
 def describe(call: ToolCall) -> str:
@@ -83,23 +54,6 @@ async def run_chat(
     print(f"\n{answer.text}\n")
     print(f"({answer.steps} steps, {model}, {seconds:.1f}s)")
     return answer
-
-
-def explain_error(exc: Exception) -> str | None:
-    """A known problem as one plain sentence that says what to do. None for anything unexpected."""
-    if isinstance(exc, ChatError | OllamaError):
-        return str(exc)  # already written for a person
-    if isinstance(exc, genai_errors.ClientError) and exc.code == QUOTA_EXCEEDED:
-        return "Gemini's free-tier quota is used up (429). Wait for it to reset, or run with --provider ollama."
-    if isinstance(exc, genai_errors.ServerError):
-        return f"Gemini is busy or down right now ({exc.code}). Try again in a minute, or run with --provider ollama."
-    if isinstance(exc, genai_errors.ClientError):
-        return f"Gemini refused the request ({exc.code}): {exc.message}"  # Google's words say what's wrong
-    if isinstance(exc, NETWORK_ERRORS):
-        return "Can't reach Gemini. Check your internet connection, or run with --provider ollama."
-    if isinstance(exc, OSError):  # how a stopped Postgres shows up (connection refused)
-        return "Can't reach Postgres. Start it with: docker compose up -d"
-    return None  # probably a bug: let it crash with its traceback so it gets fixed
 
 
 async def _chat(question: str, provider: str, settings: Settings) -> None:

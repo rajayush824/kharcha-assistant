@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from app.agent.loop import GAVE_UP, MAX_STEPS, AgentAnswer, ToolCall, ask
+from app.agent.loop import GAVE_UP, MAX_STEPS, AgentAnswer, ToolCall, ask, ask_stream
 from app.agent.tools import TOOLS
 from tests.helpers import FakeModels, model_asks_for, model_says
 
@@ -120,6 +120,24 @@ async def test_the_loop_gives_up_after_max_steps_instead_of_running_forever():
     assert len(fake.requests) == MAX_STEPS
     assert answer.text == GAVE_UP
     assert answer.steps == MAX_STEPS
+
+
+# --- streaming: each step handed over as it happens (no database needed) -------------
+
+
+async def test_ask_stream_hands_over_each_tool_call_before_asking_the_model_again():
+    fake = FakeModels(
+        [model_asks_for(("delete_everything", {}), ("drop_tables", {})), model_says("Sorry, I can't do that.")]
+    )
+    stream = ask_stream("Delete it all", session=None, models=fake, model=MODEL, today=TODAY)
+
+    first = await anext(stream)
+    assert first.name == "delete_everything"
+    assert len(fake.requests) == 1  # handed over before the model was asked again, so a client sees it early
+
+    rest = [step async for step in stream]
+    assert [step.name for step in rest[:-1]] == ["drop_tables"]
+    assert rest[-1] == AgentAnswer(text="Sorry, I can't do that.", tool_calls=(first, rest[0]), steps=2)
 
 
 # --- the whole trip with real numbers (needs Docker) ---------------------------

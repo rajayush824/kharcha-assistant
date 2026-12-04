@@ -4,10 +4,18 @@ from typing import Any
 from google.genai import errors as genai_errors
 from google.genai import types
 
+from app.core.config import Settings
+
 
 def csv_row(date: str, description: str, withdrawal: str = "", deposit: str = "") -> dict[str, str]:
     """One statement line, shaped like a row from csv.DictReader."""
     return {"date": date, "description": description, "withdrawal": withdrawal, "deposit": deposit}
+
+
+def make_settings(**overrides: Any) -> Settings:
+    """Settings from these values only (no .env file), so the tests don't depend on your machine."""
+    required = {"database_url": "postgresql+asyncpg://test:test@localhost:5433/test", "redis_url": "redis://x:6380/0"}
+    return Settings(_env_file=None, **{**required, **overrides})
 
 
 def gemini_error(error_class: type[genai_errors.APIError], code: int, status: str, message: str) -> Exception:
@@ -19,9 +27,12 @@ def gemini_error(error_class: type[genai_errors.APIError], code: int, status: st
 
 
 class FakeModels:
-    """Stands in for genai.Client().aio.models: hands back scripted replies, records each request."""
+    """Stands in for genai.Client().aio.models: hands back scripted replies, records each request.
 
-    def __init__(self, replies: list[types.GenerateContentResponse]) -> None:
+    A reply can also be an exception: that request then fails with it, like a real model call can.
+    """
+
+    def __init__(self, replies: list[types.GenerateContentResponse | Exception]) -> None:
         self._replies = list(replies)
         self.requests: list[dict[str, Any]] = []
 
@@ -34,7 +45,10 @@ class FakeModels:
     ) -> types.GenerateContentResponse:
         # A copy of the history as it was at this moment, even if the loop changes its list later.
         self.requests.append({"model": model, "contents": list(contents), "config": config})
-        return self._replies.pop(0)
+        reply = self._replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
 
 
 def model_says(text: str) -> types.GenerateContentResponse:

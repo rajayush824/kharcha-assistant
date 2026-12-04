@@ -8,7 +8,7 @@ Ask questions about your spending in plain English: "How much did I spend on foo
 
 1. **Import:** a bank-statement CSV is loaded into Postgres. The demo uses data from `app/transactions/generator.py`.
 2. **Categorise:** keyword rules handle known merchants. The LLM handles unknown ones, and its answers are cached in Redis.
-3. **Ask:** a chat agent with tools for spending by category, month comparison and top merchants. It runs on Gemini or on a free local model through Ollama.
+3. **Ask:** a chat agent with tools for spending by category, month comparison and top merchants. It runs on Gemini or on a free local model through Ollama, from the terminal or over HTTP, where `POST /agent/ask` streams each step as it happens.
 4. **Tax Q&A:** answers from a public Income Tax document using RAG, with the source quoted.
 
 ## Run it
@@ -21,7 +21,9 @@ Ask questions about your spending in plain English: "How much did I spend on foo
 6. `python -m app.transactions.ingest data/sample_transactions.csv` loads it into Postgres. Running it again adds nothing.
 7. `python -m app.transactions.categorise_unknown` asks Gemini to categorise the merchants the keyword rules didn't know, caching each answer in Redis. Needs `GEMINI_API_KEY` in `.env` (free key from Google AI Studio; use it with the demo data only).
 8. `python -m app.agent.chat "Where did my money go in October?"` asks the agent. Keep the question in quotes. It uses Gemini by default; to use a free local model instead, [install Ollama](https://ollama.com/download), run `ollama pull qwen3.5:4b` and `ollama serve`, then add `--provider ollama` (or set `LLM_PROVIDER=ollama` in `.env`).
-9. `uvicorn app.main:app --reload`, then open http://localhost:8000/docs and call `/health/ready`.
+9. `uvicorn app.main:app --reload`, then open http://localhost:8000/docs and call `/health/ready`. To watch the agent's steps arrive one by one (`-N` stops curl from holding them back):
+   `curl -N -X POST localhost:8000/agent/ask -H 'Content-Type: application/json' -d '{"question": "Where did my money go in October?"}'`
+   The model comes from `LLM_PROVIDER` in `.env` (or put `LLM_PROVIDER=ollama` in front of the uvicorn command).
 10. `pytest`. No API key needed: Gemini and Ollama are replaced by fakes. Tests marked `integration` need steps 2 and 4; without Postgres and Redis they are skipped.
 
 ## Weekend 1: data, Postgres, FastAPI
@@ -38,7 +40,7 @@ Ask questions about your spending in plain English: "How much did I spend on foo
 - [x] Write the chat agent loop with 3 tools: spending by category, compare months, top merchants
 - [x] Run the same agent on a free local model through Ollama, without changing the loop
 - [x] Ask it from the terminal: `python -m app.agent.chat`
-- [ ] Stream the answer from a `POST /agent/ask` endpoint
+- [x] Stream the answer from a `POST /agent/ask` endpoint
 - [ ] Rebuild the agent in LangGraph, traced with Langfuse
 
 ## Weekend 3: RAG

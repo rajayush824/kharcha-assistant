@@ -4,6 +4,10 @@ Ask questions about your spending in plain English: "How much did I spend on foo
 
 > Personal learning project for practicing FastAPI, PostgreSQL, Redis, LLM tool calling and RAG. It is not deployed and not for commercial use. The demo runs on generated sample data, and no real bank data is stored in this repo.
 
+<img src="assets/demo.gif" width="860" alt="Terminal demo with three questions. Where did my money go in October 2026: the agent calls spend_by_category and answers rent, shopping and groceries. What is the late fee for filing a TDS statement: Rs. 200 per day, citing pages 7 and 41 of the tax PDF. How do I cook biryani: I couldn't find this in the documents.">
+
+_Real answers from the free local model (`qwen3.5:4b`), on generated spending data. The waiting time (7 to 15 seconds per answer) and library messages are cut._
+
 ## How it works
 
 1. **Import:** a bank-statement CSV is loaded into Postgres. The demo uses data from `app/transactions/generator.py`.

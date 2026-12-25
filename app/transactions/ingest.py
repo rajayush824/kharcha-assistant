@@ -1,7 +1,7 @@
 """Load a bank-statement CSV into Postgres. Safe to run twice.
 
 Each row gets a signed amount, a clean merchant name, a category from simple
-keyword rules (unknown merchants stay empty for the AI in Weekend 2), and a
+keyword rules (unknown merchants stay empty for the LLM), and a
 fingerprint. Rows are saved with INSERT ... ON CONFLICT DO NOTHING, so a row
 that is already in the database is skipped instead of saved twice.
 
@@ -37,7 +37,7 @@ DEFAULT_MERCHANT_POSITION = 3  # UPI/DR/<ref>/SWIGGY/YESB
 CATEGORY_SOURCE_RULE = "rule"
 
 # Checked in order; the first keyword found in the description wins.
-# Some merchants are left out on purpose: the AI categorises them in Weekend 2.
+# Some merchants are left out on purpose: the LLM categorises them.
 KEYWORD_RULES: tuple[tuple[str, str], ...] = (
     ("SALARY", "Salary"),
     ("SWIGGY", "Food"),

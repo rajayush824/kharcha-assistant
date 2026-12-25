@@ -1,6 +1,8 @@
 .env
 # Real bank statements stay on this laptop only
 data/private/
+# RAG source PDFs: public, but large; downloaded by hand (see README, step 10)
+data/rag/
 .venv/
 __pycache__/
 *.pyc

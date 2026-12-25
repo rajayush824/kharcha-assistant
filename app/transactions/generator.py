@@ -5,8 +5,8 @@ statement export: date, description, withdrawal, deposit. The same seed always
 produces the same file, so anyone who clones the repo gets the same demo.
 
 The data has patterns worth asking about: summer electricity bills, a
-festival-season shopping spike in October, and a few merchants your keyword
-rules won't know (those are for the LLM in Weekend 2).
+festival-season shopping spike in October, and a few merchants the keyword
+rules don't know (the LLM categorises those).
 
 Run it with: python -m app.transactions.generator
 """

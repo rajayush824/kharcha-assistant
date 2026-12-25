@@ -5,7 +5,9 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
-import app.transactions.models  # noqa: F401  (importing registers the tables on Base)
+# Importing the models registers their tables on Base, so Alembic can see them.
+import app.rag.models
+import app.transactions.models  # noqa: F401
 from alembic import context
 from app.core.config import get_settings
 from app.core.db import Base

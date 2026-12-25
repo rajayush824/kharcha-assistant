@@ -9,6 +9,7 @@ from sqlalchemy import text
 from app.agent.router import router as agent_router
 from app.core.db import engine
 from app.core.redis import redis_client
+from app.rag.router import router as rag_router
 from app.transactions.router import router as spend_router
 
 logger = logging.getLogger(__name__)
@@ -24,6 +25,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Kharcha Assistan", lifespan=lifespan)
 app.include_router(spend_router)
 app.include_router(agent_router)
+app.include_router(rag_router)
 
 
 @app.get("/health/live")
